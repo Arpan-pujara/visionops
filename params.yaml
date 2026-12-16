@@ -1,0 +1,55 @@
+# Single source of truth for the training pipeline (tracked by DVC; logged to MLflow).
+data:
+  classes: [person, vehicle, bag]
+  # Map raw label names from CVAT / public datasets onto the canonical classes above.
+  class_map:
+    person: person
+    pedestrian: person
+    car: vehicle
+    truck: vehicle
+    bus: vehicle
+    motorcycle: vehicle
+    forklift: vehicle
+    backpack: bag
+    handbag: bag
+    suitcase: bag
+  val_fraction: 0.15
+  test_fraction: 0.05
+  seed: 42
+
+train:
+  base_model: yolo11s.pt
+  imgsz: 640
+  epochs: 100
+  batch: 32
+  patience: 20
+  optimizer: auto
+  lr0: 0.01
+  cos_lr: true
+  close_mosaic: 10
+  # Augmentations tuned for fixed CCTV: no vertical flips, mild perspective.
+  fliplr: 0.5
+  flipud: 0.0
+  degrees: 0.0
+  perspective: 0.0005
+  hsv_v: 0.5           # day/night and IR variation
+  device: 0
+  workers: 8
+
+evaluate:
+  conf: 0.001
+  iou: 0.6
+  # Promotion gate: candidate must clear absolute floors AND not regress vs production.
+  min_map50_95: 0.45
+  min_person_recall: 0.85
+  max_regression: 0.005
+
+export:
+  opset: 17
+  dynamic: true
+  simplify: true
+  trt_fp16: true
+  trt_min_batch: 1
+  trt_opt_batch: 8
+  trt_max_batch: 16
+  trt_workspace_mb: 4096

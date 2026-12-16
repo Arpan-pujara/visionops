@@ -1,0 +1,98 @@
+# Continuous retraining loop:
+#   CVAT (newly completed jobs) -> DVC-versioned data -> train on GPU -> eval gate
+#   -> TensorRT FP16 export -> MLflow registry "staging" + S3 staging model repo
+#   -> PR with metric diff for human review -> promote.yml moves it to production.
+name: Retrain
+on:
+  schedule:
+    - cron: "30 20 * * 0"   # Mondays 02:00 IST
+  workflow_dispatch:
+    inputs:
+      force: { description: "Retrain even if little new data", type: boolean, default: false }
+
+permissions:
+  id-token: write
+  contents: write
+  pull-requests: write
+
+env:
+  AWS_REGION: ap-south-1
+  MIN_NEW_TASKS: 3
+  MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+  MODEL_BUCKET: ${{ secrets.MODEL_BUCKET }}
+
+jobs:
+  pull-data:
+    runs-on: ubuntu-latest
+    outputs:
+      should_train: ${{ steps.check.outputs.should_train }}
+      branch: ${{ steps.branch.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install "dvc[s3]" requests pyyaml
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "${{ secrets.AWS_DEPLOY_ROLE_ARN }}", aws-region: "${{ env.AWS_REGION }}" }
+      - run: dvc pull data/raw.dvc || echo "no data yet"
+      - name: Pull completed CVAT jobs
+        env:
+          CVAT_URL: ${{ secrets.CVAT_URL }}
+          CVAT_TOKEN: ${{ secrets.CVAT_TOKEN }}
+          CVAT_PROJECT_ID: ${{ vars.CVAT_PROJECT_ID }}
+        run: cd training && python cvat_pull.py
+      - id: check
+        run: |
+          n=$(python -c "import json;print(len(json.load(open('data/raw/cvat/pull_summary.json'))['new_tasks']))")
+          echo "new CVAT tasks: $n"
+          if [ "$n" -ge "$MIN_NEW_TASKS" ] || [ "${{ inputs.force }}" = "true" ]; then
+            echo "should_train=true" >> "$GITHUB_OUTPUT"; else echo "should_train=false" >> "$GITHUB_OUTPUT"; fi
+      - id: branch
+        if: steps.check.outputs.should_train == 'true'
+        run: |
+          name="retrain/$(date +%Y%m%d)-${GITHUB_RUN_ID}"
+          git config user.name "visionops-bot"; git config user.email "bot@users.noreply.github.com"
+          git checkout -b "$name"
+          dvc add data/raw && dvc push
+          git add data/raw.dvc && git commit -m "data: add CVAT labels ($(date +%F))" && git push origin "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+  train:
+    needs: pull-data
+    if: needs.pull-data.outputs.should_train == 'true'
+    runs-on: [self-hosted, gpu]          # A10G runner: same GPU family as production (g5)
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.pull-data.outputs.branch }}" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "${{ secrets.AWS_DEPLOY_ROLE_ARN }}", aws-region: "${{ env.AWS_REGION }}" }
+      - name: Build training image (TensorRT matches Triton)
+        run: docker build -f docker/training.Dockerfile -t visionops-train .
+      - name: dvc repro + gate + TensorRT export + register (staging)
+        run: |
+          docker run --rm --gpus all --shm-size 8g -v "$PWD:/workspace" -w /workspace \
+            -e MLFLOW_TRACKING_URI -e MODEL_BUCKET -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY \
+            -e AWS_SESSION_TOKEN -e AWS_REGION -e GITHUB_SHA visionops-train bash -euxc '
+              git config --global --add safe.directory /workspace
+              dvc pull
+              dvc repro
+              python training/evaluate.py --enforce
+              python training/export.py --tensorrt
+              python training/register.py --alias staging
+              python training/benchmark.py --backend onnx --model artifacts/export/model.onnx --seconds 10
+              dvc push
+            '
+      - name: Commit lockfile + open PR with metric diff
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git config user.name "visionops-bot"; git config user.email "bot@users.noreply.github.com"
+          git add dvc.lock metrics/ && git commit -m "model: retrain $(date +%F)" && git push
+          {
+            echo "## Retrained detector"; echo
+            echo '```'; dvc metrics diff main --md || true; echo '```'
+            echo; echo "Gate:"; echo '```json'; cat artifacts/gate.json; echo '```'
+            echo; echo "Model is registered as **staging**. Run the *Promote model* workflow to ship it."
+          } > pr.md
+          gh pr create --base main --head "${{ needs.pull-data.outputs.branch }}" \
+            --title "Retrain: $(date +%F)" --body-file pr.md

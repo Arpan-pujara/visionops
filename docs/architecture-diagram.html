@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0d1117; font-family: Inter, sans-serif; color:#e6edf3; }
+  #c { position:relative; width:1600px; height:940px; }
+  .title { position:absolute; left:48px; top:34px; font-size:30px; font-weight:700; letter-spacing:-.3px; }
+  .sub { position:absolute; left:48px; top:76px; font-size:16px; color:#8b949e; }
+  .group { position:absolute; border:1.5px dashed #30363d; border-radius:16px; }
+  .glabel { position:absolute; top:-11px; left:18px; background:#0d1117; padding:0 8px; font-size:12.5px; font-weight:600; letter-spacing:.6px; color:#8b949e; text-transform:uppercase; }
+  .box { position:absolute; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:12px 14px; }
+  .box h4 { margin:0 0 3px; font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .box p { margin:0; font-size:12.5px; color:#8b949e; line-height:1.4; }
+  .box h4 i { width:9px; height:9px; border-radius:3px; background:var(--c); display:inline-block; flex:none; }
+  .tag { position:absolute; font-size:11.5px; color:#8b949e; background:#0d1117; padding:1px 6px; border-radius:4px; }
+  svg { position:absolute; left:0; top:0; }
+</style></head><body><div id="c">
+<div class="title">VisionOps: system architecture</div>
+<div class="sub">Real-time multi-camera video analytics · YOLO11 + ByteTrack · Triton / TensorRT FP16 · FastAPI + Redis · AWS ECS (GPU) · MLflow + DVC + CVAT</div>
+
+<svg width="1600" height="940">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2dd4bf"/></marker>
+  </defs>
+  <g stroke="#58a6ff" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M248 250 C276 250 272 292 300 292"/>          <!-- cameras -> reader -->
+    <path d="M248 330 H300"/>
+    <path d="M248 410 C276 410 272 362 300 362"/>
+    <path d="M470 330 H508"/>          <!-- reader -> pre -->
+    <path d="M590 383 V440"/>          <!-- pre -> triton -->
+    <path d="M630 440 V383" stroke="#2dd4bf" marker-end="url(#g)"/>
+    <path d="M680 330 H718"/>          <!-- post -> bytetrack -->
+    <path d="M800 383 V424 H830" />    <!-- bytetrack -> rules -->
+    <path d="M1010 470 H1080"/>        <!-- rules -> redis -->
+    <path d="M1010 500 C1040 500 1040 575 1080 575"/> <!-- -> s3 snaps -->
+    <path d="M1250 440 H1300"/>        <!-- redis -> api -->
+    <path d="M1250 575 C1275 575 1275 470 1300 470"/>
+    <path d="M1440 400 V352"/>         <!-- api -> clients -->
+  </g>
+  <!-- MLOps loop arrows -->
+  <g stroke="#2dd4bf" stroke-width="2" fill="none" marker-end="url(#g)">
+    <path d="M232 800 H262"/><path d="M432 800 H462"/><path d="M632 800 H662"/><path d="M832 800 H862"/><path d="M1032 800 H1062"/><path d="M1232 800 H1262"/>
+    <path d="M1400 746 V712 H690 V542" stroke-dasharray="6 5"/>
+  </g>
+</svg>
+
+<div class="group" style="left:40px;top:150px;width:226px;height:490px"><div class="glabel">Sites</div></div>
+<div class="box" style="left:62px;top:222px;width:186px"><h4><i style="--c:#8b949e"></i>Camera 1</h4><p>RTSP · H.264/H.265</p></div>
+<div class="box" style="left:62px;top:302px;width:186px"><h4><i style="--c:#8b949e"></i>Camera 2</h4><p>RTSP · H.264/H.265</p></div>
+<div class="box" style="left:62px;top:382px;width:186px"><h4><i style="--c:#8b949e"></i>Camera N</h4><p>RTSP via site VPN</p></div>
+<div class="box" style="left:62px;top:474px;width:186px;border-style:dashed"><p>Cameras hash-sharded across GPU tasks (VISIONOPS_SHARD = i/n)</p></div>
+
+<div class="group" style="left:286px;top:150px;width:744px;height:490px"><div class="glabel">Inference task · ECS on EC2 GPU (g5 / A10G) · one task per GPU</div></div>
+<div class="box" style="left:300px;top:268px;width:170px;height:115px"><h4><i style="--c:#58a6ff"></i>StreamReader</h4><p>thread per camera · TCP · latest-frame mailbox · reconnect + backoff</p></div>
+<div class="box" style="left:508px;top:268px;width:172px;height:115px"><h4><i style="--c:#58a6ff"></i>Pre / post</h4><p>letterbox → tensor · YOLO11 decode · class-aware NMS (numpy)</p></div>
+<div class="box" style="left:718px;top:268px;width:170px;height:115px"><h4><i style="--c:#58a6ff"></i>ByteTrack</h4><p>Kalman + two-stage IoU association; low-score rescue</p></div>
+<div class="box" style="left:830px;top:400px;width:180px;height:130px"><h4><i style="--c:#f85149"></i>Rule engine</h4><p>zone intrusion · loitering · foot point · debounce · exit grace · cooldown</p></div>
+<div class="box" style="left:470px;top:440px;width:300px;height:100px;border-color:#2dd4bf"><h4><i style="--c:#2dd4bf"></i>NVIDIA Triton Inference Server</h4><p>TensorRT FP16 engine · dynamic batching across cameras · 2 instances/GPU · hot-loads new versions from S3</p></div>
+<div class="tag" style="left:530px;top:406px">gRPC</div>
+
+<div class="group" style="left:1060px;top:150px;width:210px;height:490px"><div class="glabel">Events &amp; storage</div></div>
+<div class="box" style="left:1080px;top:410px;width:170px;height:96px"><h4><i style="--c:#f0b429"></i>Redis Streams</h4><p>ElastiCache · durable, replayable · camera heartbeats</p></div>
+<div class="box" style="left:1080px;top:532px;width:170px;height:86px" ><h4><i style="--c:#f0b429"></i>S3 evidence</h4><p>annotated JPEG per event</p></div>
+
+<div class="group" style="left:1290px;top:150px;width:272px;height:490px"><div class="glabel">Serving · Fargate + ALB</div></div>
+<div class="box" style="left:1300px;top:248px;width:250px;height:104px"><h4><i style="--c:#8b949e"></i>Clients</h4><p>Web console · alerting · VMS / BI integrations</p></div>
+<div class="box" style="left:1300px;top:400px;width:250px;height:130px"><h4><i style="--c:#58a6ff"></i>FastAPI event API</h4><p>REST query + cursor paging · SSE live stream (Last-Event-ID resume) · camera status · API keys · /metrics</p></div>
+
+<div class="group" style="left:40px;top:690px;width:1522px;height:200px"><div class="glabel">Continuous retraining · GitHub Actions</div></div>
+<div class="box" style="left:62px;top:746px;width:170px;height:108px"><h4><i style="--c:#2dd4bf"></i>CVAT</h4><p>completed labelling jobs pulled weekly</p></div>
+<div class="box" style="left:262px;top:746px;width:170px;height:108px"><h4><i style="--c:#2dd4bf"></i>DVC on S3</h4><p>versioned data · content-hash splits</p></div>
+<div class="box" style="left:462px;top:746px;width:170px;height:108px"><h4><i style="--c:#2dd4bf"></i>Train YOLO11</h4><p>GPU runner · every run tracked in MLflow</p></div>
+<div class="box" style="left:662px;top:746px;width:170px;height:108px"><h4><i style="--c:#2dd4bf"></i>Eval gate</h4><p>mAP + recall floors · no regression vs prod</p></div>
+<div class="box" style="left:862px;top:746px;width:170px;height:108px"><h4><i style="--c:#2dd4bf"></i>Export</h4><p>ONNX → TensorRT FP16 · Triton repo</p></div>
+<div class="box" style="left:1062px;top:746px;width:170px;height:108px"><h4><i style="--c:#2dd4bf"></i>MLflow registry</h4><p>alias staging · PR with metric diff</p></div>
+<div class="box" style="left:1262px;top:746px;width:280px;height:108px"><h4><i style="--c:#2dd4bf"></i>Promote (reviewed)</h4><p>S3 production model repo → Triton polls and hot-loads; previous version kept for rollback</p></div>
+<div class="tag" style="left:900px;top:702px;color:#2dd4bf">new model version → Triton (no restart)</div>
+
+<div class="tag" style="left:48px;top:908px;font-size:12.5px">Observability: Prometheus metrics (FPS, latency, drops, tracks, events) · Grafana · CloudWatch alarms &nbsp;·&nbsp; IaC: Terraform &nbsp;·&nbsp; Deploy: ECR + ECS rolling with circuit-breaker rollback</div>
+</div></body></html>

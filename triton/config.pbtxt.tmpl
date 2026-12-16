@@ -1,0 +1,35 @@
+name: "yolo11"
+platform: "{platform}"
+max_batch_size: {max_batch}
+
+input [
+  {{
+    name: "images"
+    data_type: TYPE_FP32
+    dims: [ 3, {imgsz}, {imgsz} ]
+  }}
+]
+output [
+  {{
+    name: "output0"
+    data_type: TYPE_FP32
+    dims: [ {out_ch}, {anchors} ]
+  }}
+]
+
+# Merge concurrent single-frame requests from all camera workers into GPU batches.
+# A 2 ms queue delay costs almost nothing at 15 FPS/camera and roughly triples throughput.
+dynamic_batching {{
+  preferred_batch_size: [ 4, 8, 16 ]
+  max_queue_delay_microseconds: 2000
+}}
+
+# Two engine instances per GPU overlap H2D copies with compute.
+instance_group [
+  {{
+    count: 2
+    kind: KIND_GPU
+  }}
+]
+
+version_policy: {{ latest: {{ num_versions: 2 }} }}

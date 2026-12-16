@@ -1,0 +1,57 @@
+# Reproducible training pipeline:  dvc repro   (dvc exp run for experiments)
+# Data lives in the S3 remote configured in .dvc/config; MLflow tracks runs/metrics/models.
+stages:
+  prepare:
+    cmd: python training/prepare_dataset.py
+    deps:
+      - training/prepare_dataset.py
+      - data/raw
+    params:
+      - data
+    outs:
+      - data/processed
+    metrics:
+      - metrics/data_stats.json:
+          cache: false
+
+  train:
+    cmd: python training/train.py
+    deps:
+      - training/train.py
+      - data/processed
+    params:
+      - train
+    outs:
+      - artifacts/best.pt
+      - artifacts/run.json:
+          cache: false
+    metrics:
+      - metrics/train.json:
+          cache: false
+
+  evaluate:
+    cmd: python training/evaluate.py
+    deps:
+      - training/evaluate.py
+      - artifacts/best.pt
+      - data/processed
+    params:
+      - evaluate
+    outs:
+      - artifacts/gate.json:
+          cache: false
+    metrics:
+      - metrics/eval.json:
+          cache: false
+
+  export:
+    cmd: python training/export.py
+    deps:
+      - training/export.py
+      - triton/config.pbtxt.tmpl
+      - artifacts/best.pt
+    params:
+      - export
+    outs:
+      - artifacts/export
+      - artifacts/model_repository

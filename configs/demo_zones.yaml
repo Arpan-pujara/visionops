@@ -1,0 +1,19 @@
+# Zones for the public concourse demo clip used in docs/media (scripts/render_demo.py).
+id: cam-concourse-01
+name: Concourse (overhead)
+url: data/samples/concourse.mp4
+target_fps: 30
+zones:
+  - id: restricted-dock
+    name: Loading dock
+    polygon: [[0.64, 0.58], [0.99, 0.58], [0.99, 0.99], [0.64, 0.99]]
+    classes: [person]
+    intrusion: true
+    cooldown_seconds: 60
+  - id: meeting-point
+    name: Meeting point
+    polygon: [[0.12, 0.38], [0.32, 0.38], [0.32, 0.70], [0.12, 0.70]]
+    classes: [person]
+    intrusion: false
+    loiter_seconds: 4
+    cooldown_seconds: 60

@@ -1,0 +1,39 @@
+# Site configuration: cameras, zones and rules.
+# Polygons are normalised [0,1] (x, y) so they survive resolution changes.
+# Credentials: use ${ENV_VAR} placeholders resolved by your secrets manager / ECS secrets,
+# never commit real RTSP passwords.
+site_id: warehouse-ahm-01
+
+tracker:
+  track_high_thresh: 0.5
+  track_low_thresh: 0.1
+  new_track_thresh: 0.6
+  match_thresh: 0.8
+  track_buffer: 30          # frames a lost track is kept (scaled by fps)
+
+cameras:
+  - id: cam-gate-01
+    name: Main gate
+    url: rtsp://mediamtx:8554/cam1     # local simulator (docker compose)
+    target_fps: 15
+    zones:
+      - id: restricted-dock
+        name: Loading dock (restricted)
+        polygon: [[0.55, 0.45], [0.98, 0.45], [0.98, 0.98], [0.55, 0.98]]
+        classes: [person]
+        intrusion: true
+        loiter_seconds: 20
+        cooldown_seconds: 60
+
+  - id: cam-lobby-01
+    name: Lobby
+    url: rtsp://mediamtx:8554/cam2
+    target_fps: 10
+    zones:
+      - id: atm-area
+        name: ATM area
+        polygon: [[0.10, 0.30], [0.40, 0.30], [0.40, 0.90], [0.10, 0.90]]
+        classes: [person]
+        intrusion: false        # only loitering matters here
+        loiter_seconds: 45
+        cooldown_seconds: 120

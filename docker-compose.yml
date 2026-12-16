@@ -1,0 +1,106 @@
+# Local stack. CPU-only by default (works on a Mac):
+#   make demo             -> simulator + pipeline (ONNX CPU) + API + Redis + MLflow + Prometheus/Grafana
+# With an NVIDIA GPU:
+#   docker compose --profile gpu up   (adds Triton; set VISIONOPS_DETECTOR_BACKEND=triton)
+name: visionops
+
+x-app-env: &app-env
+  VISIONOPS_REDIS_URL: redis://redis:6379/0
+  VISIONOPS_SITE_CONFIG: /home/app/configs/cameras.yaml
+  VISIONOPS_LOG_JSON: "false"
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["6379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  # RTSP server + two simulated cameras looping sample videos from data/samples/.
+  mediamtx:
+    image: bluenviron/mediamtx:1.9.0
+    ports: ["8554:8554"]
+
+  rtsp-sim:
+    image: linuxserver/ffmpeg:7.0.2
+    depends_on: [mediamtx]
+    volumes: [./data/samples:/samples:ro]
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        for i in 1 2; do
+          f=$$(ls /samples/*.mp4 | sed -n "$${i}p"); f=$${f:-$$(ls /samples/*.mp4 | head -1)}
+          ffmpeg -nostdin -loglevel warning -re -stream_loop -1 -i "$$f" -c:v libx264 -preset veryfast \
+            -tune zerolatency -g 30 -an -f rtsp -rtsp_transport tcp rtsp://mediamtx:8554/cam$$i &
+        done
+        wait
+
+  pipeline:
+    build: { context: ., dockerfile: docker/pipeline.Dockerfile }
+    depends_on:
+      redis: { condition: service_healthy }
+      rtsp-sim: { condition: service_started }
+    environment:
+      <<: *app-env
+      VISIONOPS_DETECTOR_BACKEND: ${VISIONOPS_DETECTOR_BACKEND:-onnx}
+      VISIONOPS_ONNX_MODEL_PATH: /home/app/models/yolo11s.onnx
+      VISIONOPS_TRITON_URL: triton:8001
+      VISIONOPS_CLASS_NAMES: ${VISIONOPS_CLASS_NAMES:-["person","bicycle","car"]}
+      VISIONOPS_SNAPSHOT_DIR: /home/app/snapshots
+    volumes:
+      - ./models:/home/app/models:ro
+      - ./configs:/home/app/configs:ro
+      - ./data/snapshots:/home/app/snapshots
+    ports: ["9100:9100"]
+    restart: unless-stopped
+
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    depends_on:
+      redis: { condition: service_healthy }
+    environment: *app-env
+    ports: ["8000:8000"]
+    restart: unless-stopped
+
+  triton:
+    profiles: [gpu]
+    build: { context: ., dockerfile: docker/triton.Dockerfile }
+    environment:
+      MODEL_REPOSITORY: /models
+    volumes: [./artifacts/model_repository:/models:ro]
+    ports: ["8001:8001", "8002:8002"]
+    shm_size: 1g
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.16.2
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts
+    ports: ["5000:5000"]
+    volumes: [mlflow-data:/mlflow]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes: [./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+
+volumes:
+  redis-data:
+  mlflow-data:

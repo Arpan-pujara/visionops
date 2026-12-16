@@ -1,0 +1,7 @@
+region            = "ap-south-1"
+env               = "prod"
+gpu_instance_type = "g5.xlarge"
+gpu_shards        = 2
+github_repo       = "your-github-user/visionops"
+alarm_email       = "oncall@example.com"
+# certificate_arn = "arn:aws:acm:ap-south-1:123456789012:certificate/..."

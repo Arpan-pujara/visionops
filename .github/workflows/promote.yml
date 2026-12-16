@@ -1,0 +1,26 @@
+name: Promote model
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "MLflow model version to promote", required: true }
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment: production        # required reviewers gate the rollout
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install mlflow boto3 pyyaml
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "${{ secrets.AWS_DEPLOY_ROLE_ARN }}", aws-region: ap-south-1 }
+      - name: Copy staging repo -> production (Triton polls and hot-loads it)
+        env:
+          MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+          MODEL_BUCKET: ${{ secrets.MODEL_BUCKET }}
+        run: cd training && python register.py --promote "${{ inputs.version }}"

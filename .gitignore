@@ -1,0 +1,78 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------- Secrets & local config ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- Data & models (versioned with DVC / S3, never git) ----------
+/data/*
+!/data/raw/
+/data/raw/*
+!/data/raw/README.md
+!/data/raw.dvc
+/models/
+/artifacts/
+/mlruns/
+/runs/
+/wandb/
+*.pt
+*.pth
+*.onnx
+*.plan
+*.engine
+*.mp4
+*.mov
+*.avi
+!docs/media/demo.mp4
+docs/media/snapshots/
+docs/media/events.json
+docs/media/run_stats.json
+
+# ---------- Terraform ----------
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+infra/terraform/terraform.tfvars
+.terraform.tfstate.lock.info
+
+# ---------- Node (Swagger/UI tooling) ----------
+node_modules/
+
+# ---------- OS / editors ----------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# ---------- Misc ----------
+*.log
+*.tgz
+*.tar.gz
+*.zip
+_to_delete/
+tmp/
