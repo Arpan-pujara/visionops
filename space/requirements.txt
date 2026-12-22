@@ -1,0 +1,11 @@
+gradio>=6.0
+onnxruntime>=1.18
+opencv-python-headless>=4.9
+numpy>=1.26
+scipy>=1.11
+pydantic>=2.6
+pydantic-settings>=2.2
+PyYAML>=6.0
+structlog>=24.1
+prometheus-client>=0.20
+Pillow>=10.0

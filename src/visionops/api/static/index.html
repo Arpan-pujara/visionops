@@ -3,28 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VisionOps Console</title>
+<title>VisionOps Console · Phanova Lab</title>
+<meta name="theme-color" content="#0D0818">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --border:#30363d; --text:#e6edf3; --muted:#8b949e;
-    --teal:#2dd4bf; --red:#f85149; --amber:#f0b429; --blue:#58a6ff; --green:#3fb950;
+    /* Phanova "Nightglow" palette (phanova.in). Red/amber stay semantic: intrusion / loitering. */
+    --bg:#0d0818; --panel:#1a1230; --panel2:#241a3d; --border:#2c2145; --text:#f4eeff; --muted:#9a8fb5;
+    --teal:#b98cff; --red:#ff6b81; --amber:#f5b942; --blue:#b98cff; --green:#7fe0b0;
+    --lilac:#b98cff; --pink:#f7a8d8;
   }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text);
-         font: 14px/1.45 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display:flex; align-items:center; gap:16px; padding:14px 28px; border-bottom:1px solid var(--border);
-           background:#0b0f14; position:sticky; top:0; z-index:2; }
-  .logo { font-weight:700; font-size:19px; letter-spacing:-.2px; display:flex; align-items:center; gap:10px; }
-  .logo i { width:22px; height:22px; border-radius:6px; background:conic-gradient(from 210deg,var(--teal),var(--blue),var(--teal)); display:inline-block; }
-  .site { color:var(--muted); font-size:13px; padding:4px 10px; border:1px solid var(--border); border-radius:20px; }
+  html { background:#0d0818; }
+  body { margin:0; color:var(--text); min-height:100vh;
+         background:
+           radial-gradient(900px 520px at 85% 0%, #f7a8d81f, transparent 60%),
+           radial-gradient(900px 700px at 0% 100%, #7c4dff40, transparent 65%),
+           linear-gradient(160deg, #1d0f42 0%, #0d0818 55%);
+         font: 14px/1.5 "Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:10px 14px 10px 18px; margin:16px 28px 0;
+           border:1px solid #ffffff1f; border-radius:999px; background:#ffffff0e;
+           backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); position:sticky; top:12px; z-index:2; }
+  .logo { font-weight:700; font-size:19px; letter-spacing:-.03em; display:flex; align-items:center; gap:10px; }
+  .logo i { width:24px; height:24px; border-radius:50%; display:inline-block; box-shadow:0 6px 20px #9d6cff8c;
+            background:radial-gradient(circle at 35% 30%, #fff, #e6d6ff 25%, #b98cff 55%, #7c4dff 80%, #e78fcb); }
+  .logo em { font-family:"Instrument Serif", Georgia, serif; font-style:italic; font-weight:400; font-size:21px;
+             background:linear-gradient(90deg,var(--lilac),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lab { font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--muted); padding:5px 12px;
+         border:1px dashed var(--border); border-radius:999px; text-decoration:none; }
+  .lab:hover { color:var(--text); border-color:var(--lilac); }
+  .site { color:var(--muted); font-size:13px; padding:4px 12px; border:1px solid var(--border); border-radius:999px; }
   .spacer { flex:1; }
   .live { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
-  .live.on .dot { background:var(--green); box-shadow:0 0 0 0 rgba(63,185,80,.6); animation:pulse 2s infinite; }
-  @keyframes pulse { 70% { box-shadow:0 0 0 8px rgba(63,185,80,0);} 100% { box-shadow:0 0 0 0 rgba(63,185,80,0);} }
+  .live.on .dot { background:var(--green); box-shadow:0 0 0 0 rgba(127,224,176,.6); animation:pulse 2s infinite; }
+  @keyframes pulse { 70% { box-shadow:0 0 0 8px rgba(127,224,176,0);} 100% { box-shadow:0 0 0 0 rgba(127,224,176,0);} }
   main { padding:22px 28px 40px; display:grid; gap:18px; grid-template-columns: 340px 1fr; max-width:1480px; margin:0 auto; }
   .kpis { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
-  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; }
+  .card { background:#1a1230cc; border:1px solid var(--border); border-radius:20px;
+          backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
   .kpi { padding:14px 18px; position:relative; overflow:hidden; }
   .kpi::before { content:""; position:absolute; left:0; top:14px; bottom:14px; width:3px; border-radius:2px; background:var(--c); }
   .kpi .l { color:var(--muted); font-size:12.5px; }
@@ -39,9 +57,9 @@
   .cam .top { display:flex; justify-content:space-between; align-items:center; }
   .cam .name { font-weight:600; }
   .cam .id { color:var(--muted); font-size:12px; font-family: ui-monospace, Menlo, monospace; }
-  .pill { font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px; }
-  .pill.ok { background:rgba(63,185,80,.15); color:var(--green); }
-  .pill.down { background:rgba(248,81,73,.15); color:var(--red); }
+  .pill { font-size:11px; font-weight:600; padding:2px 10px; border-radius:999px; }
+  .pill.ok { background:rgba(127,224,176,.14); color:var(--green); }
+  .pill.down { background:rgba(255,107,129,.15); color:var(--red); }
   .stats { display:flex; gap:18px; margin-top:8px; color:var(--muted); font-size:12.5px; }
   .stats b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
   .zones { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
@@ -59,27 +77,30 @@
   .track i { display:block; height:100%; }
   .right { display:flex; flex-direction:column; gap:18px; min-width:0; }
   .filters { display:flex; gap:8px; }
-  select { background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:5px 8px; font:inherit; font-size:12.5px; }
+  select { background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font:inherit; font-size:12.5px; }
   table { width:100%; border-collapse:collapse; }
   th { text-align:left; font-weight:500; color:var(--muted); font-size:12px; padding:9px 18px; border-bottom:1px solid var(--border); }
   td { padding:9px 18px; border-bottom:1px solid var(--border); vertical-align:middle; font-variant-numeric:tabular-nums; }
   tr:last-child td { border-bottom:0; }
   tr.new { animation: flash 1.6s ease-out; }
-  @keyframes flash { from { background:rgba(88,166,255,.18);} to { background:transparent; } }
-  .badge { font-size:11px; font-weight:700; letter-spacing:.3px; padding:3px 8px; border-radius:5px; color:#0d1117; }
+  @keyframes flash { from { background:rgba(185,140,255,.20);} to { background:transparent; } }
+  .badge { font-size:11px; font-weight:700; letter-spacing:.3px; padding:3px 10px; border-radius:999px; color:#0d0818; }
   .badge.zone_intrusion { background:var(--red); } .badge.loitering { background:var(--amber); }
   .badge.camera_offline { background:var(--muted); } .badge.camera_online { background:var(--green); }
-  .thumb { width:96px; height:54px; border-radius:6px; border:1px solid var(--border); display:block; background:#0b0f14 no-repeat; }
+  .thumb { width:96px; height:54px; border-radius:10px; border:1px solid var(--border); display:block; background:#0d0818 no-repeat; }
   a.thumb:hover { border-color:var(--blue); }
   .mono { font-family: ui-monospace, Menlo, monospace; font-size:12.5px; }
   .muted { color:var(--muted); }
   .empty { padding:28px; text-align:center; color:var(--muted); }
+  footer { text-align:center; color:var(--muted); font-size:12.5px; padding:0 0 28px; }
+  footer a { color:var(--lilac); }
   @media (max-width: 980px) { main { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,1fr); } }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><i></i>VisionOps</div>
+  <div class="logo"><i></i>VisionOps <em>console</em></div>
+  <a class="lab" href="https://www.phanova.in/lab" target="_blank" rel="noopener">PHANOVA LAB · EXPERIMENT</a>
   <div class="site" id="site">site —</div>
   <div class="spacer"></div>
   <div class="live" id="live"><span class="dot"></span><span id="liveText">connecting…</span></div>
@@ -126,6 +147,7 @@
     </section>
   </div>
 </main>
+<footer>VisionOps · a <a href="https://www.phanova.in/lab" target="_blank" rel="noopener">Phanova Lab</a> prototype by Arpan Pujara</footer>
 
 <script>
 const LABEL = { zone_intrusion: "INTRUSION", loitering: "LOITERING", camera_offline: "OFFLINE", camera_online: "ONLINE" };
@@ -228,13 +250,13 @@ function drawChart(hour) {
   let out = "";
   for (let g = 0; g <= 4; g++) {
     const gy = H - 22 - (H - 30) * g / 4, v = Math.round(max * g / 4);
-    out += `<line x1="${pad}" x2="${W}" y1="${gy}" y2="${gy}" stroke="#30363d" stroke-dasharray="${g ? "2 4" : ""}"/><text x="${pad - 6}" y="${gy + 4}" text-anchor="end">${v}</text>`;
+    out += `<line x1="${pad}" x2="${W}" y1="${gy}" y2="${gy}" stroke="#2c2145" stroke-dasharray="${g ? "2 4" : ""}"/><text x="${pad - 6}" y="${gy + 4}" text-anchor="end">${v}</text>`;
   }
   bins.forEach((b, k) => {
     const x = pad + 4 + k * bw, w = Math.max(2, bw - 3);
     const hi = y(b.i) * (H - 30) / (H - 22), hl = y(b.l) * (H - 30) / (H - 22);
-    if (b.i) out += `<rect x="${x}" y="${H - 22 - hi}" width="${w}" height="${hi}" rx="2" fill="#f85149"/>`;
-    if (b.l) out += `<rect x="${x}" y="${H - 22 - hi - hl}" width="${w}" height="${hl}" rx="2" fill="#f0b429"/>`;
+    if (b.i) out += `<rect x="${x}" y="${H - 22 - hi}" width="${w}" height="${hi}" rx="2" fill="#ff6b81"/>`;
+    if (b.l) out += `<rect x="${x}" y="${H - 22 - hi - hl}" width="${w}" height="${hl}" rx="2" fill="#f5b942"/>`;
   });
   [[0, "-60m"], [30, "-30m"], [59, "now"]].forEach(([k, t]) => out += `<text x="${pad + 4 + k * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${t}</text>`);
   svg.innerHTML = out;

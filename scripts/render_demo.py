@@ -40,15 +40,16 @@ from visionops.tracking.bytetrack import ByteTracker
 COCO_HEAD = ["person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck"]
 
 # Palette (RGB)
-BG = (13, 17, 23)
-PANEL = (22, 27, 34)
-BORDER = (48, 54, 61)
-TEXT = (230, 237, 243)
-MUTED = (139, 148, 158)
-TEAL = (45, 212, 191)
-RED = (248, 81, 73)
-AMBER = (240, 180, 41)
-BLUE = (88, 166, 255)
+# Phanova "Nightglow" palette (phanova.in). RED/AMBER stay semantic: intrusion / loitering.
+BG = (13, 8, 24)
+PANEL = (26, 18, 48)
+BORDER = (44, 33, 69)
+TEXT = (244, 238, 255)
+MUTED = (154, 143, 181)
+TEAL = (185, 140, 255)  # tracks (lilac)
+RED = (255, 107, 129)
+AMBER = (245, 185, 66)
+BLUE = (247, 168, 216)  # pink accent
 
 FONT_CANDIDATES = {
     "regular": [
@@ -264,7 +265,7 @@ class Renderer:
 
         y = 92 + 2 * (th_ + 12) + 14
         d.text((x, y), "Event feed", font=self.f_lg, fill=TEXT)
-        d.text((x + w - 120, y + 3), "Redis Streams ●", font=self.f_sm, fill=TEAL)
+        d.text((x + w - 120, y + 3), "Rule engine ●", font=self.f_sm, fill=TEAL)
         y += 32
         for ev in list(reversed(events))[: max(0, int((H - y - 10) / 58))]:
             col = RED if ev.type == EventType.ZONE_INTRUSION else AMBER

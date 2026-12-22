@@ -76,3 +76,6 @@ Thumbs.db
 *.zip
 _to_delete/
 tmp/
+
+# Hugging Face Space build output (space/build_space.sh)
+/space/dist/
